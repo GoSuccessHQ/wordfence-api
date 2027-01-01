@@ -68,14 +68,15 @@ final class ObjectStreamReader
                 yield $key => $this->decode($this->readValue());
 
                 $next = $this->peekSignificant();
+
+                if ($next !== ',' && $next !== '}') {
+                    throw $this->malformed('expected "," or "}"');
+                }
+
                 $this->position++;
 
                 if ($next === '}') {
                     break;
-                }
-
-                if ($next !== ',') {
-                    throw $this->malformed('expected "," or "}"');
                 }
             }
         }
