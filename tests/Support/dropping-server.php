@@ -7,7 +7,7 @@ declare(strict_types=1);
  * connection and keeps it open, but reads the second one completely and then
  * closes the connection without a response.
  *
- * Responds with the number of POST requests received so far.
+ * Responds with the number of requests other than GET received so far.
  *
  * Usage: php dropping-server.php 127.0.0.1:{port}
  */
@@ -26,7 +26,7 @@ $connections = [];
 $buffers = [];
 /** @var array<int, int> $answered */
 $answered = [];
-$posts = 0;
+$writes = 0;
 
 for (;;) {
     $read = [$server, ...$connections];
@@ -69,7 +69,7 @@ for (;;) {
             continue;
         }
 
-        $posts += str_starts_with($buffers[$id], 'POST ') ? 1 : 0;
+        $writes += str_starts_with($buffers[$id], 'GET ') ? 0 : 1;
         $buffers[$id] = '';
 
         if ($answered[$id]++ > 0) {
@@ -79,7 +79,7 @@ for (;;) {
             continue;
         }
 
-        $body = (string) $posts;
+        $body = (string) $writes;
         fwrite($stream, "HTTP/1.1 200 OK\r\nContent-Length: " . strlen($body) . "\r\n\r\n{$body}");
     }
 }

@@ -14,7 +14,7 @@ use SensitiveParameter;
  *
  * Has no Composer dependencies; only requires `ext-curl`. One instance reuses a
  * single cURL handle, so connections stay alive across requests; only requests
- * that are not idempotent always open a new one. On PHP 8.5+ it
+ * that write (all but GET) always open a new one. On PHP 8.5+ it
  * additionally shares DNS, connection and TLS session caches across requests of
  * the same worker process through a persistent share handle.
  */
@@ -137,7 +137,7 @@ final class CurlHttpClient implements StreamingHttpClient
             $options[\CURLOPT_LOW_SPEED_TIME] = self::STALL_SECONDS;
         }
 
-        if (!$request->method->isIdempotent()) {
+        if ($request->method !== Method::Get) {
             // cURL itself sends a request again when a reused connection closes before
             // the response starts, although the server may have processed it already.
             // It never does so on a new connection.

@@ -168,15 +168,15 @@ final class CurlHttpClientTest extends TestCase
         self::assertArrayNotHasKey('content-type', $echo['headers']);
     }
 
-    #[DataProvider('persistence')]
-    public function testAPostIsNotSentTwiceWhenAReusedConnectionWouldDrop(bool $persistentConnections): void
+    #[DataProvider('writes')]
+    public function testAWriteIsNotSentTwiceWhenAReusedConnectionWouldDrop(Method $method, bool $persistentConnections): void
     {
         $server = new LocalServer(\dirname(__DIR__, 2) . '/Support/dropping-server.php');
 
         try {
             $client = new CurlHttpClient(timeout: 5.0, persistentConnections: $persistentConnections);
             $client->send(new Request(Method::Get, "{$server->baseUri}/"));
-            $response = $client->send(new Request(Method::Post, "{$server->baseUri}/", body: 'x=1'));
+            $response = $client->send(new Request($method, "{$server->baseUri}/", body: 'x=1'));
 
             self::assertSame('1', $response->body);
         } finally {
@@ -185,12 +185,14 @@ final class CurlHttpClientTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{bool}>
+     * @return iterable<string, array{Method, bool}>
      */
-    public static function persistence(): iterable
+    public static function writes(): iterable
     {
-        yield 'own connections' => [false];
-        yield 'persistent connections' => [true];
+        foreach ([Method::Post, Method::Put, Method::Patch, Method::Delete] as $method) {
+            yield "{$method->value}, own connections" => [$method, false];
+            yield "{$method->value}, persistent connections" => [$method, true];
+        }
     }
 
     public function testConnectionFailureThrowsTransportException(): void
