@@ -118,6 +118,31 @@ final class ObjectStreamReaderTest extends TestCase
         }
     }
 
+    #[DataProvider('defects')]
+    public function testTheMessageNamesTheOffsetOfTheDefect(string $json, int $offset): void
+    {
+        foreach ([1, 65536] as $bufferBytes) {
+            try {
+                $this->read($json, $bufferBytes);
+                self::fail('No exception.');
+            } catch (SerializationException $exception) {
+                self::assertStringEndsWith("at offset {$offset}.", $exception->getMessage());
+            }
+        }
+    }
+
+    /**
+     * @return iterable<string, array{string, int}>
+     */
+    public static function defects(): iterable
+    {
+        yield 'missing comma' => ['{"a":1 "b":2}', 7];
+        yield 'missing closing brace' => ['{"a":1', 6];
+        yield 'missing comma after the second member' => ['{"a":1,"b":{} "c":2}', 14];
+        yield 'missing colon' => ['{"a" 1}', 5];
+        yield 'trailing data' => ['{"a":1}x', 7];
+    }
+
     /**
      * @return array<string, mixed>
      */
