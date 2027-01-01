@@ -10,8 +10,11 @@ use GoSuccess\Wordfence\Exception\RateLimitException;
 use GoSuccess\Wordfence\Exception\SerializationException;
 use GoSuccess\Wordfence\Exception\ServerException;
 use GoSuccess\Wordfence\Exception\TransportException;
+use GoSuccess\Wordfence\Exception\WordfenceException;
 use GoSuccess\Wordfence\Feed\Feed;
+use GoSuccess\Wordfence\Http\Request;
 use GoSuccess\Wordfence\Http\Response;
+use GoSuccess\Wordfence\Http\StreamingHttpClient;
 use GoSuccess\Wordfence\Model\Vulnerability;
 use GoSuccess\Wordfence\Tests\Support\MockHttpClient;
 use GoSuccess\Wordfence\Wordfence;
@@ -103,6 +106,45 @@ final class WordfenceTest extends TestCase
 
         self::assertSame(1, $http->callCount());
         self::assertFileDoesNotExist($http->files[0]);
+    }
+
+    public function testAMissingTemporaryDirectoryIsALibraryException(): void
+    {
+        $code = 'require $argv[1];'
+            . 'try { iterator_to_array(new GoSuccess\Wordfence\Wordfence("key", baseUri: "http://127.0.0.1:1")->production()); }'
+            . 'catch (GoSuccess\Wordfence\Exception\WordfenceException $e) { echo $e->getMessage(); }';
+        $process = proc_open(
+            [\PHP_BINARY, '-d', 'sys_temp_dir=/nonexistent-dir', '-r', $code, \dirname(__DIR__, 2) . '/vendor/autoload.php'],
+            [1 => ['pipe', 'w'], 2 => ['file', '/dev/null', 'w']],
+            $pipes,
+        );
+        self::assertIsResource($process);
+        $output = stream_get_contents($pipes[1]);
+        proc_close($process);
+
+        self::assertSame('Cannot create a temporary file for the feed.', $output);
+    }
+
+    public function testAnUnreadableDownloadIsALibraryException(): void
+    {
+        $http = new class implements StreamingHttpClient {
+            public function send(Request $request): Response
+            {
+                return new Response(200);
+            }
+
+            public function sendToFile(Request $request, string $path): Response
+            {
+                unlink($path);
+
+                return new Response(200);
+            }
+        };
+
+        $this->expectException(WordfenceException::class);
+        $this->expectExceptionMessage('Cannot read the downloaded feed.');
+
+        iterator_to_array(new Wordfence(self::KEY, httpClient: $http)->production());
     }
 
     public function testGivesUpAfterTheRetries(): void
