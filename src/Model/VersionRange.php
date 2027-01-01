@@ -84,15 +84,15 @@ final readonly class VersionRange
     }
 
     /**
-     * The leading numbers, split at the separators of `version_compare` (anything
-     * but letters and digits), and the rest without trailing zero segments.
+     * The leading numbers, split at the separators of `version_compare` (`.`, `-`,
+     * `_` and `+`), and the rest without trailing zero segments.
      *
      * @return array{list<string>, string}
      */
     private static function split(string $version): array
     {
         $version = self::trim($version);
-        $length = preg_match('/^\d+(?:[^a-z\d]+\d+)*/i', $version, $matches) === 1 ? \strlen($matches[0]) : 0;
+        $length = preg_match('/^\d+(?:[._+-]+\d+)*/', $version, $matches) === 1 ? \strlen($matches[0]) : 0;
         $numbers = preg_split('/\D+/', substr($version, 0, $length), -1, \PREG_SPLIT_NO_EMPTY);
 
         return [
