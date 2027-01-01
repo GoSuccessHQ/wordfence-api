@@ -13,6 +13,7 @@ use GoSuccess\Wordfence\Http\Response;
 use GoSuccess\Wordfence\Tests\Support\ExceptionTrace;
 use GoSuccess\Wordfence\Tests\Support\LocalServer;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\RequiresOperatingSystemFamily;
 use PHPUnit\Framework\TestCase;
 use SensitiveParameterValue;
@@ -165,6 +166,31 @@ final class CurlHttpClientTest extends TestCase
         self::assertSame('', $echo['body']);
         self::assertIsArray($echo['headers']);
         self::assertArrayNotHasKey('content-type', $echo['headers']);
+    }
+
+    #[DataProvider('persistence')]
+    public function testAPostIsNotSentTwiceWhenAReusedConnectionWouldDrop(bool $persistentConnections): void
+    {
+        $server = new LocalServer(\dirname(__DIR__, 2) . '/Support/dropping-server.php');
+
+        try {
+            $client = new CurlHttpClient(timeout: 5.0, persistentConnections: $persistentConnections);
+            $client->send(new Request(Method::Get, "{$server->baseUri}/"));
+            $response = $client->send(new Request(Method::Post, "{$server->baseUri}/", body: 'x=1'));
+
+            self::assertSame('1', $response->body);
+        } finally {
+            $server->stop();
+        }
+    }
+
+    /**
+     * @return iterable<string, array{bool}>
+     */
+    public static function persistence(): iterable
+    {
+        yield 'own connections' => [false];
+        yield 'persistent connections' => [true];
     }
 
     public function testConnectionFailureThrowsTransportException(): void

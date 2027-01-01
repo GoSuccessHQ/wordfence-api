@@ -13,7 +13,8 @@ use SensitiveParameter;
  * Default {@see StreamingHttpClient} built on PHP's cURL extension.
  *
  * Has no Composer dependencies; only requires `ext-curl`. One instance reuses a
- * single cURL handle, so connections stay alive across requests. On PHP 8.5+ it
+ * single cURL handle, so connections stay alive across requests; only requests
+ * that are not idempotent always open a new one. On PHP 8.5+ it
  * additionally shares DNS, connection and TLS session caches across requests of
  * the same worker process through a persistent share handle.
  */
@@ -134,6 +135,13 @@ final class CurlHttpClient implements StreamingHttpClient
             // No total limit, but never hang on a dead connection.
             $options[\CURLOPT_LOW_SPEED_LIMIT] = 1;
             $options[\CURLOPT_LOW_SPEED_TIME] = self::STALL_SECONDS;
+        }
+
+        if (!$request->method->isIdempotent()) {
+            // cURL itself sends a request again when a reused connection closes before
+            // the response starts, although the server may have processed it already.
+            // It never does so on a new connection.
+            $options[\CURLOPT_FRESH_CONNECT] = true;
         }
 
         $this->applyBody($request, $options);
