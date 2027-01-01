@@ -138,7 +138,7 @@ Every exception implements `GoSuccess\Wordfence\Exception\WordfenceException`.
 | `RateLimitException` | `429`, never retried |
 | `ServerException` | `5xx` after the retries |
 | other `ApiException` subclasses | other error statuses |
-| `TransportException` | network failure after the retries, or the temporary file cannot be written (not retried) |
+| `TransportException` | network failure after the retries, or the temporary file cannot be created, written or read (not retried) |
 | `SerializationException` | the document or a record is malformed; the message names the field path or byte offset, never the body itself (a path may contain a version label such as `affected_versions["1.0 - 2.0"]`) |
 | `InvalidSignatureException` | a webhook whose signature does not match |
 

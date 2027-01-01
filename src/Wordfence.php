@@ -16,7 +16,6 @@ use GoSuccess\Wordfence\Http\Request;
 use GoSuccess\Wordfence\Http\Response;
 use GoSuccess\Wordfence\Http\StreamingHttpClient;
 use GoSuccess\Wordfence\Model\Vulnerability;
-use RuntimeException;
 use SensitiveParameter;
 use Throwable;
 
@@ -78,7 +77,7 @@ final class Wordfence
      * @return Generator<string, Vulnerability>
      *
      * @throws ApiException           for an error response (a `429` is never retried)
-     * @throws TransportException     when the download keeps failing
+     * @throws TransportException     when the download keeps failing or the temporary file cannot be used
      * @throws SerializationException when the document or a record is malformed
      */
     public function feed(Feed $feed): Generator
@@ -86,10 +85,10 @@ final class Wordfence
         $path = $this->download($feed);
 
         try {
-            $stream = fopen($path, 'rb');
+            $stream = @fopen($path, 'rb');
 
             if ($stream === false) {
-                throw new RuntimeException('Cannot read the downloaded feed.');
+                throw new TransportException('Cannot read the downloaded feed.');
             }
 
             // Read from the handle only: the name goes at once, so nothing stays on
@@ -145,7 +144,7 @@ final class Wordfence
             $path = @tempnam(sys_get_temp_dir(), 'wordfence-');
 
             if ($path === false) {
-                throw new RuntimeException('Cannot create a temporary file for the feed.');
+                throw new TransportException('Cannot create a temporary file for the feed.');
             }
 
             try {
