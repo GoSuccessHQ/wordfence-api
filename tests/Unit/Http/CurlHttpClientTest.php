@@ -137,6 +137,7 @@ final class CurlHttpClientTest extends TestCase
 
         try {
             $this->expectException(TransportException::class);
+            $this->expectExceptionCode(\CURLE_WRITE_ERROR);
 
             new CurlHttpClient()->sendToFile(new Request(Method::Get, $this->uri('/echo')), '/dev/full');
         } finally {
