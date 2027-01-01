@@ -14,7 +14,7 @@ Both return every known vulnerability and take no parameters. Authentication is
 
 1. The client downloads the document into a temporary file
    (`StreamingHttpClient::sendToFile()`), retrying network failures and `5xx`
-   with exponential backoff, never a `429`.
+   with exponential backoff, never a `429` or a failed write to that file.
 2. `Feed\ObjectStreamReader` walks the top-level object member by member. It
    finds the end of each value (strings, escapes, nesting) and decodes only
    that value, dropping what it consumed.

@@ -122,7 +122,8 @@ final class Wordfence
 
     /**
      * Downloads the feed into a temporary file and returns its path; retries
-     * network failures and server errors, never a `429`.
+     * network failures and server errors, never a `429` or a failed write to the
+     * file (another download would not help and counts toward the usage limit).
      */
     private function download(Feed $feed): string
     {
@@ -152,7 +153,9 @@ final class Wordfence
             } catch (Throwable $exception) {
                 @unlink($path);
 
-                if (!$exception instanceof TransportException || $attempt >= $this->options->maxRetries) {
+                if (!$exception instanceof TransportException
+                    || $exception->getCode() === \CURLE_WRITE_ERROR
+                    || $attempt >= $this->options->maxRetries) {
                     throw $exception;
                 }
 

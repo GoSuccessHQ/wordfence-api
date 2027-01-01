@@ -64,7 +64,7 @@ final class CurlHttpClient implements StreamingHttpClient
         $file = @fopen($path, 'wb');
 
         if ($file === false) {
-            throw new TransportException("Cannot open {$path} for writing the response body.");
+            throw new TransportException("Cannot open {$path} for writing the response body.", \CURLE_WRITE_ERROR);
         }
 
         try {
