@@ -21,7 +21,9 @@ interface StreamingHttpClient extends HttpClient
      * into the file at `$path` (created or truncated). The returned response
      * carries status, headers and reason phrase, and an empty body.
      *
-     * The contract of {@see HttpClient::send()} applies otherwise.
+     * The contract of {@see HttpClient::send()} applies otherwise. Throw the
+     * {@see TransportException} with the code `CURLE_WRITE_ERROR` (23) when the
+     * file cannot be written: the client then does not download the feed again.
      *
      * @throws TransportException
      */

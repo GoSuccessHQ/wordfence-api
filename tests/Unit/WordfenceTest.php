@@ -90,6 +90,21 @@ final class WordfenceTest extends TestCase
         self::assertSame(3, $http->callCount());
     }
 
+    public function testDoesNotDownloadAgainWhenTheFileCannotBeWritten(): void
+    {
+        $http = new MockHttpClient(new TransportException('disk full', \CURLE_WRITE_ERROR), new Response(200, '{}'));
+
+        try {
+            iterator_to_array($this->client($http)->production());
+            self::fail('No exception.');
+        } catch (TransportException $exception) {
+            self::assertSame('disk full', $exception->getMessage());
+        }
+
+        self::assertSame(1, $http->callCount());
+        self::assertFileDoesNotExist($http->files[0]);
+    }
+
     public function testGivesUpAfterTheRetries(): void
     {
         $http = new MockHttpClient(new Response(502), new Response(502), new Response(502));
