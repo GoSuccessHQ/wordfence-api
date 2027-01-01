@@ -51,6 +51,20 @@ final class VersionRangeTest extends TestCase
         yield 'minor ten above minor one' => ['*', true, '1.1', true, '1.10', false];
         yield 'patch above a short bound' => ['*', true, '2', true, '2.0.1', false];
         yield 'four segments' => ['1.0', true, '1.0', true, '1.0.0.0', true];
+        yield 'build after zeros below the bound' => ['*', true, '3.0.5', true, '3.0.0-1', true];
+        yield 'build after zeros above its release' => ['*', true, '3.0', true, '3.0.0-1', false];
+        yield 'build with a plus' => ['*', true, '1.0.5', true, '1.0.0+1', true];
+        yield 'build with an underscore' => ['*', true, '1.0.5', true, '1.0.0_1', true];
+        yield 'patch level after zeros below the bound' => ['*', true, '1.0.1', true, '1.0.0-p1', true];
+        yield 'pre-release after a dot below the bound' => ['*', true, '2.0', true, '2.0.beta1', true];
+        yield 'patch level without zeros below the next patch' => ['*', true, '1.2.1', true, '1.2-p1', true];
+        yield 'other characters do not start a segment' => ['*', true, '3.5', true, '3.5 (2)', true];
+        yield 'tilde does not start a segment' => ['*', true, '1.2.3', true, '1.2.3~1', true];
+        yield 'build below the lower bound' => ['2.1', true, '2.1.5', true, '2.0-1', false];
+        yield 'version above a build bound' => ['*', true, '1.0-1', true, '1.0.5', false];
+        yield 'pre-release, other number of zeros' => ['1.0-beta', true, '1.0-beta', true, '1.0.0-beta', true];
+        yield 'trailing zeros after a pre-release' => ['1.0-beta1', true, '1.0-beta1', true, '1.0-beta1.0', true];
+        yield 'no leading number is below any release' => ['0', true, '*', true, 'beta1', false];
     }
 
     public function testSoftwareAffectsIfAnyRangeContains(): void
